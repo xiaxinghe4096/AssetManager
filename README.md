@@ -59,6 +59,13 @@ src/
 browser-extension/     浏览器采集扩展（Chrome / Edge，Manifest V3）
 ```
 
+## 下载发行版
+
+前往 [Releases](https://github.com/xiaxinghe4096/AssetManager/releases) 下载：
+
+- **AssetManager-v1.0.0-win-x64-full.zip**：完整打包版（推荐），自包含内置 .NET 运行时，解压即用；一次包含桌面端、命令行、MCP 服务与浏览器扩展。
+- 各独立组件也有单独的 zip（框架依赖版，需安装 .NET 11 运行时）：`AssetManager.App-win-x64.zip`、`amcli-win-x64.zip`、`asset-manager-mcp-win-x64.zip`、`browser-extension.zip`。
+
 ## 环境要求
 
 - Windows 10 26100 / Windows 11

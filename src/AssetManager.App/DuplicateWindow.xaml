@@ -1,0 +1,115 @@
+<Window x:Class="AssetManager.App.DuplicateWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="重复 / 相似文件检测" Height="720" Width="1000" MinHeight="520" MinWidth="760"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        FontFamily="Microsoft YaHei UI" FontSize="13"
+        Background="{DynamicResource WindowBackgroundBrush}" Foreground="{DynamicResource TextBrush}">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <DockPanel Grid.Row="0" Margin="0,0,0,10">
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                <Button x:Name="BtnScanExact" Content="扫描精确重复" Padding="12,5" Margin="0,0,8,0" Click="BtnScanExact_Click"/>
+                <Button x:Name="BtnScanSimilar" Content="扫描相似图片" Padding="12,5" Margin="0,0,8,0" Click="BtnScanSimilar_Click"/>
+                <TextBlock Text="相似度" VerticalAlignment="Center" Margin="4,0,6,0" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                <ComboBox x:Name="CmbSimilarity" Width="112" SelectedIndex="1" AutomationProperties.Name="相似度阈值">
+                    <ComboBoxItem Content="非常相似"/>
+                    <ComboBoxItem Content="相似"/>
+                    <ComboBoxItem Content="较宽松"/>
+                </ComboBox>
+            </StackPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <TextBlock Text="自动保留" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                <ComboBox x:Name="CmbKeepRule" Width="126" SelectedIndex="0" Margin="0,0,8,0" AutomationProperties.Name="自动保留规则">
+                    <ComboBoxItem Content="保留第一项"/>
+                    <ComboBoxItem Content="保留路径最短"/>
+                    <ComboBoxItem Content="保留最新修改"/>
+                    <ComboBoxItem Content="保留最大文件"/>
+                </ComboBox>
+                <Button x:Name="BtnApplyRule" Content="应用规则" Padding="10,5" Margin="0,0,8,0" IsEnabled="False" Click="BtnApplyRule_Click"/>
+                <Button x:Name="BtnCancelScan" Content="取消扫描" Padding="10,5" IsEnabled="False" Click="BtnCancelScan_Click"/>
+            </StackPanel>
+        </DockPanel>
+
+        <Border Grid.Row="1" Background="{DynamicResource SurfaceMutedBrush}" CornerRadius="4" Padding="10,7" Margin="0,0,0,10">
+            <StackPanel>
+                <TextBlock x:Name="TxtDupStatus" Text="点击“扫描精确重复”或“扫描相似图片”开始检测。"
+                           Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                <ProgressBar x:Name="DupProgress" Height="3" Margin="0,7,0,0" IsIndeterminate="True"
+                             Visibility="Collapsed" Foreground="{DynamicResource AccentBrush}"
+                             Background="{DynamicResource ControlPressedBrush}" BorderThickness="0"/>
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource CardBorderBrush}"
+                BorderThickness="1" CornerRadius="6" Padding="8">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl x:Name="ListGroups">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{DynamicResource SurfaceMutedBrush}" CornerRadius="5" Padding="10" Margin="2,2,2,8">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"
+                                               Margin="0,0,0,8" TextWrapping="Wrap"/>
+                                    <ItemsControl ItemsSource="{Binding Items}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel/>
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Width="222" Background="{DynamicResource SurfaceBrush}" CornerRadius="4"
+                                                        Padding="8" Margin="0,0,8,8"
+                                                        BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                                                    <StackPanel>
+                                                        <Border Height="126" Background="{DynamicResource SurfaceMutedBrush}" CornerRadius="3">
+                                                            <Image Source="{Binding Thumbnail}" Stretch="Uniform" Margin="2"/>
+                                                        </Border>
+                                                        <TextBlock Text="{Binding Name}" Foreground="{DynamicResource TextBrush}"
+                                                                   TextTrimming="CharacterEllipsis" Margin="0,6,0,0" FontWeight="SemiBold"/>
+                                                        <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource TextMutedBrush}"
+                                                                   FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0"
+                                                                   ToolTip="{Binding Detail}"/>
+                                                        <DockPanel Margin="0,6,0,0">
+                                                            <Button DockPanel.Dock="Right" Content="定位" Padding="7,2" FontSize="11"
+                                                                    Click="DupLocate_Click" ToolTip="在资源管理器中定位该文件"/>
+                                                            <RadioButton Content="保留这份" IsChecked="{Binding IsKeep, Mode=OneWay}"
+                                                                         Checked="KeepRadio_Checked" VerticalAlignment="Center"
+                                                                         AutomationProperties.Name="保留这份"/>
+                                                            <CheckBox Content="删除" IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                                                      Margin="10,0,0,0" VerticalAlignment="Center"
+                                                                      AutomationProperties.Name="删除"/>
+                                                        </DockPanel>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+
+        <DockPanel Grid.Row="3" Margin="0,12,0,0">
+            <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}" FontSize="12"
+                       Text="每组单选项为保留项（不删除），其余默认勾选待删除；可用“自动保留”规则批量设置。"/>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button x:Name="BtnMerge" Content="合并标签/备注到保留项" Padding="10,5" Margin="0,0,8,0" IsEnabled="False"
+                        Click="BtnMerge_Click"/>
+                <Button x:Name="BtnRecycle" Content="移入回收站（勾选项）" Padding="10,5" Margin="0,0,8,0" IsEnabled="False"
+                        Click="BtnRecycle_Click"/>
+                <Button x:Name="BtnDupClose" Content="关闭" Width="76" IsCancel="True" Click="BtnClose_Click"/>
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>

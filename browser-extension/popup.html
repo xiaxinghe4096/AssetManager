@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>资产管理器 · 图片采集</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="header">
+    <img src="icons/icon48.png" alt="资产管理器" class="logo" />
+    <div>
+      <div class="title">资产管理器 · 图片采集</div>
+      <div class="subtitle">先扫描页面，再勾选要采集的图片保存到本地素材库</div>
+    </div>
+  </header>
+
+  <section class="card">
+    <div class="status-row">
+      <span id="connDot" class="dot dot-off"></span>
+      <span id="connText" class="conn-text">正在检查桌面端连接…</span>
+      <button id="btnRefresh" class="link-btn" title="重新检查连接">刷新</button>
+    </div>
+    <div class="setting-grid">
+      <label for="portInput">服务端口</label>
+      <input id="portInput" type="number" min="1" max="65535" value="52719" />
+      <label for="folderInput">保存文件夹</label>
+      <input id="folderInput" type="text" placeholder="浏览器采集" />
+    </div>
+    <div class="hint">文件夹为库内相对路径，留空使用桌面端设置的默认文件夹；不存在会自动创建。</div>
+    <label class="check-row" for="altCaptureInput">
+      <input id="altCaptureInput" type="checkbox" checked />
+      <span>Alt + 右键直接采集图片（穿透背景 / 遮罩）</span>
+    </label>
+    <div class="hint">开启后按住 Alt 在网页图片上点右键即可直接采集，无需弹出菜单；右键普通元素时也可在菜单里选择“智能采集此处的图片（穿透遮罩）”。</div>
+  </section>
+
+  <section class="actions">
+    <button id="btnCapture" class="primary-btn" disabled>扫描当前页面图片</button>
+    <div class="screenshot-row">
+      <button id="btnScreenshot" class="secondary-btn" disabled>截取当前可见画面</button>
+      <button id="btnRegionShot" class="secondary-btn" disabled>框选页面区域截图</button>
+    </div>
+  </section>
+
+  <section id="pickerCard" class="card picker hidden">
+    <div class="picker-head">
+      <div>
+        <div class="picker-title">选择要采集的图片</div>
+        <div id="pickerCount" class="picker-count">未扫描</div>
+      </div>
+      <button id="btnRescan" class="link-btn" title="重新扫描当前页面">重新扫描</button>
+    </div>
+    <input id="filterInput" class="filter-input" type="text" placeholder="筛选文件名 / 图片地址…" />
+    <div class="picker-toolbar">
+      <button id="btnSelectAll" class="small-btn">全选</button>
+      <button id="btnSelectNone" class="small-btn">全不选</button>
+      <span class="picker-tip">点击图片行可勾选 / 取消</span>
+    </div>
+    <div id="pickerList" class="picker-list"></div>
+    <button id="btnCaptureSelected" class="primary-btn" disabled>采集选中的图片</button>
+  </section>
+
+  <section class="feedback">
+    <div id="progress" class="progress"></div>
+    <div id="status" class="status"></div>
+    <div id="errors" class="errors"></div>
+  </section>
+
+  <footer class="footer">
+    也可以直接在网页图片上<b>右键 → 采集图片到资产管理器</b>单张采集；页面空白处右键可打开带筛选的整页采集面板。采集完成后桌面端会自动刷新素材列表。
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

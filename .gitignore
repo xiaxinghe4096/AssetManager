@@ -1,0 +1,28 @@
+# 构建与发布产物
+bin/
+obj/
+dist/
+*.user
+*.suo
+*.nupkg
+*.snupkg
+
+# IDE / 工具缓存
+.vs/
+.idea/
+.vscode/
+.screenshots/
+.trae-html-share-packages/
+
+# 本地运行数据与临时文件
+.assetmanager/
+*.tmp
+*.log
+*.db
+*.db-shm
+*.db-wal
+
+# 系统文件
+Thumbs.db
+Desktop.ini
+.DS_Store

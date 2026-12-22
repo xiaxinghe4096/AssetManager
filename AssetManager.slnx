@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AssetManager.App/AssetManager.App.csproj" />
+    <Project Path="src/AssetManager.Cli/AssetManager.Cli.csproj" />
+    <Project Path="src/AssetManager.Core/AssetManager.Core.csproj" />
+    <Project Path="src/AssetManager.Mcp/AssetManager.Mcp.csproj" />
+  </Folder>
+</Solution>

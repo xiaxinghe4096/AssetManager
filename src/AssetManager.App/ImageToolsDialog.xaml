@@ -1,0 +1,86 @@
+<Window x:Class="AssetManager.App.ImageToolsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="图片格式转换 / 压缩" Width="540" Height="600" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        FontFamily="Microsoft YaHei UI" FontSize="13"
+        Background="{DynamicResource WindowBackgroundBrush}" Foreground="{DynamicResource TextBrush}">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="图片格式转换 / 压缩" FontSize="18" FontWeight="SemiBold"/>
+            <TextBlock x:Name="TxtSelectionInfo" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"
+                       Margin="0,4,0,0" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" Margin="0,14,0,0" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Text="目标格式" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                <ComboBox x:Name="CmbFormat" AutomationProperties.Name="目标格式" SelectionChanged="CmbFormat_SelectionChanged">
+                    <ComboBoxItem Content="保持原格式（JPG / PNG / BMP / TIFF）"/>
+                    <ComboBoxItem Content="JPG（适合照片，压缩率高）"/>
+                    <ComboBoxItem Content="PNG（支持透明通道，无损）"/>
+                    <ComboBoxItem Content="BMP（无压缩位图）"/>
+                    <ComboBoxItem Content="TIFF（无损，适合归档 / 印刷）"/>
+                </ComboBox>
+
+                <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="图像质量（JPG 1-100，数值越小体积越小）" Foreground="{DynamicResource TextSecondaryBrush}"
+                               VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" x:Name="TxtQuality" Text="82" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+                </Grid>
+                <Slider x:Name="QualitySlider" Minimum="1" Maximum="100" Value="82" TickFrequency="1" IsSnapToTickEnabled="True"
+                        ValueChanged="QualitySlider_ValueChanged" Margin="0,6,0,0" AutomationProperties.Name="图像质量"/>
+
+                <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="最长边限制 (px，0=不缩放)" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                        <TextBox x:Name="TxtMaxSide" Text="0" AutomationProperties.Name="最长边限制"
+                                 ToolTip="例如 1920：宽度或高度超过 1920 时等比缩小；填 0 表示保持原尺寸"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="目标大小 (KB，0=按质量，仅 JPG)" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                        <TextBox x:Name="TxtTargetKb" Text="0" AutomationProperties.Name="目标大小 KB"
+                                 ToolTip="例如 500：自动尝试不同 JPG 质量（必要时缩小尺寸）尽量压到 500KB 以内；填 0 表示按上面的质量压缩"/>
+                    </StackPanel>
+                </Grid>
+
+                <TextBlock Text="保存方式" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,14,0,4"/>
+                <ComboBox x:Name="CmbSaveMode" AutomationProperties.Name="保存方式">
+                    <ComboBoxItem Content="另存为新文件（同目录，自动加后缀，可按 Ctrl+Z 撤销）"/>
+                    <ComboBoxItem Content="覆盖原文件（仅同格式，不可撤销）"/>
+                </ComboBox>
+
+                <Border Background="{DynamicResource SurfaceMutedBrush}" CornerRadius="5" Padding="10" Margin="0,14,0,0">
+                    <StackPanel>
+                        <TextBlock Text="说明" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        <TextBlock Foreground="{DynamicResource TextMutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
+                                   Text="1. 另存为新文件时：格式变化用“原文件名.新扩展名”，同格式压缩用“原文件名_compressed.原扩展名”，同名会自动追加序号。&#x0a;2. 重新编码会移除原图的 EXIF 与 AI 生成元数据；转换后原图的标签 / 备注 / 评分会复制到新文件。&#x0a;3. PNG 透明背景转换为 JPG / BMP / TIFF 时会填充白色背景。&#x0a;4. 目标大小压缩仅支持 JPG 输出，会自动调整质量并在必要时等比缩小尺寸。"/>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock x:Name="TxtError" Foreground="#D9534F" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,0"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <DockPanel Grid.Row="2" Margin="0,16,0,0" LastChildFill="False">
+            <Button DockPanel.Dock="Right" Content="取消" Width="84" IsCancel="True" Margin="8,0,0,0" Click="BtnCancel_Click"/>
+            <Button DockPanel.Dock="Right" Content="开始处理" Width="102" IsDefault="True" Click="BtnOk_Click"/>
+        </DockPanel>
+    </Grid>
+</Window>

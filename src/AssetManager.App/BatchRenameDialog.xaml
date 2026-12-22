@@ -1,0 +1,101 @@
+<Window x:Class="AssetManager.App.BatchRenameDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="批量重命名" Width="540" Height="600" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        FontFamily="Microsoft YaHei UI" FontSize="13"
+        Background="{DynamicResource WindowBackgroundBrush}" Foreground="{DynamicResource TextBrush}">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock Text="批量重命名" FontSize="18" FontWeight="SemiBold"/>
+            <TextBlock x:Name="TxtCount" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0"/>
+        </StackPanel>
+
+        <StackPanel Grid.Row="1">
+            <TextBlock Text="重命名方式" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+            <ComboBox x:Name="CmbMode" SelectionChanged="CheckOrMode_Changed" AutomationProperties.Name="重命名方式">
+                <ComboBoxItem Content="添加前缀 / 后缀"/>
+                <ComboBoxItem Content="查找并替换"/>
+                <ComboBoxItem Content="编号模板"/>
+            </ComboBox>
+
+            <Grid Margin="0,12,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="前缀" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                    <TextBox x:Name="TxtPrefix" TextChanged="Text_Changed" AutomationProperties.Name="前缀"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="后缀（加在扩展名前）" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                    <TextBox x:Name="TxtSuffix" TextChanged="Text_Changed" AutomationProperties.Name="后缀"/>
+                </StackPanel>
+            </Grid>
+
+            <Grid Margin="0,12,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="查找" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                    <TextBox x:Name="TxtFind" TextChanged="Text_Changed" AutomationProperties.Name="查找"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="替换为" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                    <TextBox x:Name="TxtReplace" TextChanged="Text_Changed" AutomationProperties.Name="替换为"/>
+                </StackPanel>
+            </Grid>
+            <CheckBox x:Name="ChkCaseSensitive" Content="区分大小写" Margin="0,8,0,0" Checked="CheckOrMode_Changed" Unchecked="CheckOrMode_Changed"/>
+
+            <Grid Margin="0,12,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="90"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="90"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="编号模板（{name}=原名，{n}=序号，{date}=修改日期，{ext}=扩展名，{width}/{height}=图片宽高）" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" TextWrapping="Wrap"/>
+                    <TextBox x:Name="TxtTemplate" TextChanged="Text_Changed" AutomationProperties.Name="编号模板"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="起始序号" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                    <TextBox x:Name="TxtStart" TextChanged="Text_Changed" AutomationProperties.Name="起始序号"/>
+                </StackPanel>
+                <StackPanel Grid.Column="4">
+                    <TextBlock Text="位数" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                    <TextBox x:Name="TxtPadding" TextChanged="Text_Changed" AutomationProperties.Name="编号位数"/>
+                </StackPanel>
+            </Grid>
+
+            <CheckBox x:Name="ChkPreserveExt" Content="保留文件扩展名（只改主文件名）" IsChecked="True" Margin="0,12,0,0"
+                      Checked="CheckOrMode_Changed" Unchecked="CheckOrMode_Changed"/>
+
+            <TextBlock Text="预览（前 8 项）" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,14,0,4"/>
+            <Border Background="{DynamicResource SurfaceMutedBrush}" CornerRadius="4" Padding="10" Height="150">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <TextBlock x:Name="TxtPreview" FontFamily="Consolas" FontSize="12" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextBrush}"/>
+                </ScrollViewer>
+            </Border>
+            <TextBlock x:Name="TxtRenameError" Foreground="#D9534F" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"/>
+        </StackPanel>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button Content="取消" Width="84" IsCancel="True" Margin="0,0,8,0" Click="BtnCancel_Click"/>
+            <Button Content="执行重命名" Width="108" IsDefault="True" Click="BtnOk_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

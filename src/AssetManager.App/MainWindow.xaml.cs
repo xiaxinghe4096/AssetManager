@@ -58,6 +58,7 @@ public partial class MainWindow : Window
     private Point _dragStart;
     private AssetItemViewModel? _dragCandidate;
     private bool _dragArmed;
+    private List<AssetItemViewModel>? _dragSelectionSnapshot;
     private string _lastDropHint = "";
     private string _pendingHintAfterRefresh = "";
     private string _pendingSelectAfterRefresh = "";
@@ -3933,6 +3934,7 @@ public partial class MainWindow : Window
             CancelMarquee();
             _dragArmed = false;
             _dragCandidate = null;
+            _dragSelectionSnapshot = null;
             return;
         }
         var item = FindAncestor<ListViewItem>(e.OriginalSource as DependencyObject);
@@ -3942,6 +3944,7 @@ public partial class MainWindow : Window
         {
             _dragArmed = false;
             _dragCandidate = null;
+            _dragSelectionSnapshot = null;
             _marqueeCandidate = true;
             _marqueeActive = false;
             _marqueeStart = e.GetPosition(ListItems);
@@ -3956,10 +3959,16 @@ public partial class MainWindow : Window
         _dragCandidate = item.DataContext as AssetItemViewModel;
         _dragStart = e.GetPosition(ListItems);
         _dragArmed = _dragCandidate is not null;
+        // 在已多选的情况下按住其中一个条目拖拽时，ListView 会把选择折叠成单项；
+        // 这里先记下完整多选集合，真正开始拖拽时恢复并拖出所有选中项。
+        _dragSelectionSnapshot = _dragArmed && item.IsSelected && ListItems.SelectedItems.Count > 1
+            ? ListItems.SelectedItems.OfType<AssetItemViewModel>().ToList()
+            : null;
     }
 
     private void ListItems_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
+        _dragSelectionSnapshot = null;
         if (_marqueeActive)
         {
             FinishMarquee();
@@ -4119,11 +4128,33 @@ public partial class MainWindow : Window
             Math.Abs(pos.Y - _dragStart.Y) < SystemParameters.MinimumVerticalDragDistance) return;
 
         _dragArmed = false;
-        var paths = new List<string>();
-        foreach (var obj in ListItems.SelectedItems)
+        var snapshot = _dragSelectionSnapshot;
+        _dragSelectionSnapshot = null;
+        // 鼠标按下时 ListView 已把多选折叠成点击的那一项，这里恢复完整多选再拖出
+        if (snapshot is { Count: > 1 } && ListItems.SelectedItems.Count < snapshot.Count)
         {
-            if (obj is AssetItemViewModel vm) paths.Add(vm.RelativePath);
+            _suppressSelection = true;
+            try
+            {
+                foreach (var vm in snapshot)
+                {
+                    if (ListItems.Items.Contains(vm) && !ListItems.SelectedItems.Contains(vm))
+                        ListItems.SelectedItems.Add(vm);
+                }
+            }
+            finally
+            {
+                _suppressSelection = false;
+            }
+            UpdateBatchBar();
         }
+
+        var dragVms = snapshot ?? ListItems.SelectedItems.OfType<AssetItemViewModel>().ToList();
+        var paths = dragVms
+            .Where(v => ListItems.Items.Contains(v))
+            .Select(v => v.RelativePath)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
         if (paths.Count == 0 && _dragCandidate is not null) paths.Add(_dragCandidate.RelativePath);
         paths = paths.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (paths.Count == 0) return;

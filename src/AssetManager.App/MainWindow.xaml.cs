@@ -5,6 +5,7 @@ using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -21,6 +22,9 @@ public partial class MainWindow : Window
     private AssetLibrary? _library;
     private FolderNode? _rootNode;
     private FolderNode? _treeContextNode;
+    private Point _treeDragStart;
+    private FolderNode? _treeDragCandidate;
+    private bool _treeDragArmed;
     private string _currentFolderRel = "";
     private AssetItemViewModel? _selectedVm;
     private AssetItem? _selectedItem;
@@ -50,9 +54,6 @@ public partial class MainWindow : Window
     private int _previewGeneration;
     private int _listVersion;
     private int _statsVersion;
-    private int _waterfallVersion;
-    private bool _suppressWaterfallSelection;
-    private const int WaterfallLimit = 400;
 
     private Point _dragStart;
     private AssetItemViewModel? _dragCandidate;
@@ -471,17 +472,16 @@ public partial class MainWindow : Window
                 if (_builtinView.Length > 0 && ListBuiltinViews.SelectedItem is ListBoxItem bi)
                     suffix = $" · 快速视图：{bi.Content}";
                 BindItems(sorted, $"搜索结果（库内全部目录）：{results.Count} 项{suffix}");
-                HideWaterfall();
             }
             else
             {
                 var location = folder.Length == 0 ? "库根目录" : folder;
                 TxtLocation.Text = $"正在读取：{location}…";
-                var items = await Task.Run(() => lib.ListDirectory(folder));
+                var contents = await Task.Run(() => lib.ListFolderContents(folder));
                 if (version != _listVersion || !ReferenceEquals(_library, lib)) return;
-                var sorted = ItemSorter.Sort(items, _sort);
-                BindItems(sorted, $"当前位置：{location}（{items.Count} 项）");
-                _ = RefreshWaterfallAsync(lib, folder, version);
+                var sorted = ItemSorter.Sort(contents.Items, _sort);
+                var more = contents.HasMore ? "，仅显示前 " + contents.Items.Count + " 项" : "";
+                BindItems(sorted, $"当前位置：{location}（{contents.Items.Count} 项{more}）", folder);
             }
         }
         catch (Exception ex)
@@ -503,7 +503,7 @@ public partial class MainWindow : Window
         _ => null
     };
 
-    private void BindItems(IReadOnlyList<AssetItem> items, string locationText)
+    private void BindItems(IReadOnlyList<AssetItem> items, string locationText, string? locationBaseRel = null)
     {
         CancelMarquee();
         _thumbGeneration++;
@@ -511,7 +511,7 @@ public partial class MainWindow : Window
         _thumbCts = new CancellationTokenSource();
         try { previousCts.Cancel(); previousCts.Dispose(); } catch { }
 
-        var vms = items.Select(i => new AssetItemViewModel(i)).ToList();
+        var vms = items.Select(i => CreateItemViewModel(i, locationBaseRel)).ToList();
 
         _suppressSelection = true;
         ListItems.ItemsSource = vms;
@@ -548,6 +548,19 @@ public partial class MainWindow : Window
             _pendingHintAfterRefresh = "";
         }
         RebuildFilterChips();
+    }
+
+    private static AssetItemViewModel CreateItemViewModel(AssetItem item, string? locationBaseRel)
+    {
+        var vm = new AssetItemViewModel(item);
+        if (locationBaseRel is null) return vm;
+        var parent = LibraryPaths.GetParent(item.RelativePath);
+        if (parent.Equals(locationBaseRel, StringComparison.OrdinalIgnoreCase)) return vm;
+        var prefix = locationBaseRel.Length == 0 ? "" : locationBaseRel + "/";
+        vm.LocationHint = prefix.Length > 0 && parent.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+            ? parent[prefix.Length..]
+            : parent;
+        return vm;
     }
 
     private void ThumbTile_Loaded(object sender, RoutedEventArgs e)
@@ -661,162 +674,6 @@ public partial class MainWindow : Window
         {
             return null;
         }
-    }
-
-    // ---------- 子文件夹内容瀑布流 ----------
-
-    private async Task RefreshWaterfallAsync(AssetLibrary lib, string folder, int listVersion)
-    {
-        HideWaterfall();
-        var version = _waterfallVersion;
-        SubfolderContents contents;
-        try
-        {
-            contents = await Task.Run(() => lib.ListSubfolderContents(folder, WaterfallLimit));
-        }
-        catch
-        {
-            return;
-        }
-        if (listVersion != _listVersion || version != _waterfallVersion || !ReferenceEquals(lib, _library)) return;
-        if (contents.Items.Count == 0) return;
-
-        var baseRel = folder.Length == 0 ? "" : folder + "/";
-        var vms = contents.Items.Select(item =>
-        {
-            var vm = new AssetItemViewModel(item);
-            var parent = LibraryPaths.GetParent(item.RelativePath);
-            vm.LocationHint = parent.StartsWith(baseRel, StringComparison.OrdinalIgnoreCase)
-                ? parent[baseRel.Length..]
-                : parent;
-            return vm;
-        }).ToList();
-
-        var ratios = await Task.Run(() => ComputeMasonryRatios(lib, contents.Items));
-        if (listVersion != _listVersion || version != _waterfallVersion || !ReferenceEquals(lib, _library)) return;
-        for (var i = 0; i < vms.Count && i < ratios.Count; i++)
-            vms[i].MasonryRatio = ratios[i];
-
-        _suppressWaterfallSelection = true;
-        try
-        {
-            SubfolderWaterfallList.ItemsSource = vms;
-            SubfolderWaterfallList.SelectedIndex = -1;
-        }
-        finally
-        {
-            _suppressWaterfallSelection = false;
-        }
-        TxtWaterfallInfo.Text = contents.HasMore ? $"前 {vms.Count} 项（还有更多）" : $"{vms.Count} 项";
-        ShowWaterfall();
-    }
-
-    private static List<double> ComputeMasonryRatios(AssetLibrary lib, IReadOnlyList<AssetItem> items)
-    {
-        var ratios = new double[items.Count];
-        Parallel.For(0, items.Count, i =>
-        {
-            var item = items[i];
-            double ratio;
-            if (MediaTypes.IsImage(item))
-            {
-                if (item.Aspect > 0)
-                    ratio = item.Aspect;
-                else
-                    ratio = lib.Thumbnails.TryGetImageAspect(item.RelativePath, item.Size, item.ModifiedUtc.Ticks, out var aspect)
-                        ? aspect
-                        : 0.75;
-            }
-            else if (MediaTypes.IsVideo(item)) ratio = 9.0 / 16.0;
-            else if (MediaTypes.IsFont(item)) ratio = 0.72;
-            else ratio = 0.78;
-            ratios[i] = Math.Clamp(ratio, 0.42, 1.9);
-        });
-        return ratios.ToList();
-    }
-
-    private void HideWaterfall()
-    {
-        _waterfallVersion++;
-        if (SubfolderWaterfallPanel is null) return;
-        SubfolderWaterfallPanel.Visibility = Visibility.Collapsed;
-        WaterfallSplitter.Visibility = Visibility.Collapsed;
-        WaterfallSplitterRow.Height = new GridLength(0);
-        WaterfallRow.Height = new GridLength(0);
-        WaterfallRow.MinHeight = 0;
-        DirectItemsRow.Height = new GridLength(1, GridUnitType.Star);
-        SubfolderWaterfallList.ItemsSource = null;
-        TxtWaterfallInfo.Text = "";
-    }
-
-    private void ShowWaterfall()
-    {
-        SubfolderWaterfallPanel.Visibility = Visibility.Visible;
-        WaterfallSplitter.Visibility = Visibility.Visible;
-        WaterfallSplitterRow.Height = GridLength.Auto;
-        DirectItemsRow.Height = new GridLength(1, GridUnitType.Star);
-        WaterfallRow.Height = new GridLength(1.25, GridUnitType.Star);
-        WaterfallRow.MinHeight = 120;
-    }
-
-    private void WaterfallList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-    {
-        if (!_uiReady) return;
-        var container = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
-        if (container?.DataContext is not AssetItemViewModel vm) return;
-        if (!ReferenceEquals(SubfolderWaterfallList.SelectedItem, vm))
-        {
-            SubfolderWaterfallList.SelectedItem = vm;
-        }
-        else
-        {
-            // 已经是当前选中项时再次点击，也重新显示详情
-            WaterfallSelectVm(vm);
-        }
-    }
-
-    private void WaterfallList_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_suppressWaterfallSelection || !_uiReady) return;
-        if (SubfolderWaterfallList.SelectedItem is not AssetItemViewModel vm) return;
-        WaterfallSelectVm(vm);
-    }
-
-    private void WaterfallSelectVm(AssetItemViewModel vm)
-    {
-        if (ListItems.SelectedItems.Count > 0)
-        {
-            _suppressSelection = true;
-            try { ListItems.SelectedItems.Clear(); }
-            finally { _suppressSelection = false; }
-            UpdateBatchBar();
-        }
-        ShowItemDetail(vm);
-    }
-
-    private void WaterfallList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
-    {
-        var container = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
-        if (container?.DataContext is not AssetItemViewModel vm) return;
-        if (_library is null) return;
-        if (_config.OpenMediaInApp)
-        {
-            OpenViewerFromWaterfall(vm.Item);
-            return;
-        }
-        OpenExternal(vm.Item);
-    }
-
-    private void OpenViewerFromWaterfall(AssetItem item)
-    {
-        if (_library is null) return;
-        var media = new List<AssetItem>();
-        if (SubfolderWaterfallList.ItemsSource is IEnumerable<AssetItemViewModel> vms)
-            media.AddRange(vms.Where(v => !v.IsDirectory).Select(v => v.Item));
-        if (!media.Any(m => m.RelativePath.Equals(item.RelativePath, StringComparison.OrdinalIgnoreCase)))
-            media.Insert(0, item);
-        var viewer = new ViewerWindow(_library, media, item.RelativePath) { Owner = this };
-        viewer.ShowDialog();
     }
 
     private void TxtSearch_TextChanged(object sender, TextChangedEventArgs e)
@@ -2778,12 +2635,6 @@ public partial class MainWindow : Window
     {
         if (!_uiReady) return;
         UpdateBatchBar();
-        if (SubfolderWaterfallList is not null && SubfolderWaterfallList.SelectedIndex >= 0)
-        {
-            _suppressWaterfallSelection = true;
-            try { SubfolderWaterfallList.SelectedIndex = -1; }
-            finally { _suppressWaterfallSelection = false; }
-        }
         if (_suppressSelection) return;
         ShowItemDetail(ListItems.SelectedItem as AssetItemViewModel);
     }
@@ -3125,11 +2976,29 @@ public partial class MainWindow : Window
         }
     }
 
-    private void DetailSeek_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) => _detailSeeking = true;
+    private void DetailSeek_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (UiHelpers.IsSliderThumbSource(e.OriginalSource))
+        {
+            _detailSeeking = true;
+            return;
+        }
+        // 直接点击轨道：按点击位置立即定位，避免默认小步长导致定位不准
+        UiHelpers.SetSliderValueFromPoint(DetailSeek, e);
+        _detailSeeking = false;
+        SeekDetailToSlider();
+        e.Handled = true;
+    }
 
     private void DetailSeek_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
+        if (!_detailSeeking) return;
         _detailSeeking = false;
+        SeekDetailToSlider();
+    }
+
+    private void SeekDetailToSlider()
+    {
         if (_detailMediaItem is null) return;
         try
         {
@@ -3713,9 +3582,10 @@ public partial class MainWindow : Window
         return list;
     }
 
-    private void BtnMove_Click(object sender, RoutedEventArgs e)
+    private async void BtnMove_Click(object sender, RoutedEventArgs e)
     {
-        if (_library == null) return;
+        var lib = _library;
+        if (lib == null) return;
         var selected = SelectedItemViewModels();
         if (selected.Count == 0) return;
 
@@ -3726,20 +3596,20 @@ public partial class MainWindow : Window
             Title = selected.Count == 1 ? $"把“{first.Name}”移动到…" : $"把选中的 {selected.Count} 项移动到…",
             Multiselect = false
         };
-        try { dialog.InitialDirectory = _library.ToFullPath(parentRel); }
-        catch { dialog.InitialDirectory = _library.RootPath; }
+        try { dialog.InitialDirectory = lib.ToFullPath(parentRel); }
+        catch { dialog.InitialDirectory = lib.RootPath; }
 
         if (dialog.ShowDialog(this) != true) return;
 
         var targetFull = dialog.FolderName;
-        if (!_library.Paths.IsInsideRoot(targetFull) || _library.Paths.IsInMeta(targetFull))
+        if (!lib.Paths.IsInsideRoot(targetFull) || lib.Paths.IsInMeta(targetFull))
         {
             MessageBox.Show(this, "目标文件夹必须在当前库根目录内。", "移动", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         string destRel;
-        try { destRel = _library.ToRelativePath(targetFull); }
+        try { destRel = lib.ToRelativePath(targetFull); }
         catch (Exception ex)
         {
             MessageBox.Show(this, ex.Message, "移动", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -3747,21 +3617,70 @@ public partial class MainWindow : Window
         }
 
         var paths = selected.Select(v => v.RelativePath).ToList();
-        var result = _library.Files.Move(paths, destRel, confirmed: true, actor: "ui");
-        if (!result.Success)
-        {
-            MessageBox.Show(this, result.Message + (result.Errors.Count > 0 ? "\n" + string.Join("\n", result.Errors) : ""),
-                "移动", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-
-        PushUndo(new UndoRecord { Label = $"移动 {result.Steps.Count} 项", Moves = result.Steps.ToList() });
-        TxtHint.Text = result.Message;
-        TxtStatus.Text = result.Message;
-        RefreshTreeAndList();
+        await MoveInternalAsync(lib, paths, destRel);
     }
 
     private void MenuMove_Click(object sender, RoutedEventArgs e) => BtnMove_Click(sender, e);
+
+    private async void TreeMoveFolder_Click(object sender, RoutedEventArgs e)
+    {
+        var lib = _library;
+        if (lib is null) return;
+        var node = TreeContextTarget;
+        if (node is null) return;
+        if (node.RelativePath.Length == 0)
+        {
+            TxtHint.Text = "不能移动库根目录";
+            TxtStatus.Text = TxtHint.Text;
+            return;
+        }
+
+        var oldRel = node.RelativePath;
+        var name = LibraryPaths.GetName(oldRel);
+        var parentRel = LibraryPaths.GetParent(oldRel);
+        var dialog = new OpenFolderDialog
+        {
+            Title = $"把文件夹“{name}”移动到…",
+            Multiselect = false
+        };
+        try { dialog.InitialDirectory = lib.ToFullPath(parentRel); }
+        catch { dialog.InitialDirectory = lib.RootPath; }
+
+        if (dialog.ShowDialog(this) != true) return;
+
+        var targetFull = dialog.FolderName;
+        if (!lib.Paths.IsInsideRoot(targetFull) || lib.Paths.IsInMeta(targetFull))
+        {
+            MessageBox.Show(this, "目标文件夹必须在当前库根目录内。", "移动", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        string destRel;
+        try { destRel = lib.ToRelativePath(targetFull); }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "移动", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (!CanMoveAny(new[] { oldRel }, destRel))
+        {
+            TxtHint.Text = "没有可移动的项（可能已在目标文件夹中，或不能移动到自身 / 子文件夹）";
+            TxtStatus.Text = TxtHint.Text;
+            return;
+        }
+
+        // 如果当前正在查看被移动的文件夹或其子文件夹，移动后跟随到新位置
+        var newRel = LibraryPaths.CombineRelative(destRel, name);
+        var current = _currentFolderRel;
+        string? navigateAfter = null;
+        if (current.Equals(oldRel, StringComparison.OrdinalIgnoreCase))
+            navigateAfter = newRel;
+        else if (current.StartsWith(oldRel + "/", StringComparison.OrdinalIgnoreCase))
+            navigateAfter = newRel + current[oldRel.Length..];
+
+        await MoveInternalAsync(lib, new[] { oldRel }, destRel, navigateAfter);
+    }
 
     private async void BtnDelete_Click(object sender, RoutedEventArgs e)
     {
@@ -4209,6 +4128,20 @@ public partial class MainWindow : Window
         paths = paths.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (paths.Count == 0) return;
 
+        var data = CreateInternalDragData(_library, paths);
+
+        try
+        {
+            DragDrop.DoDragDrop(ListItems, data, DragDropEffects.Move | DragDropEffects.Copy);
+        }
+        finally
+        {
+            HideDropOverlay();
+        }
+    }
+
+    private static DataObject CreateInternalDragData(AssetLibrary lib, IReadOnlyList<string> paths)
+    {
         var data = new DataObject();
         data.SetData(InternalPathsFormat, string.Join("\n", paths));
         var files = new StringCollection();
@@ -4216,7 +4149,7 @@ public partial class MainWindow : Window
         {
             try
             {
-                var full = _library.ToFullPath(rel);
+                var full = lib.ToFullPath(rel);
                 if (File.Exists(full) || Directory.Exists(full)) files.Add(full);
             }
             catch
@@ -4225,10 +4158,46 @@ public partial class MainWindow : Window
             }
         }
         if (files.Count > 0) data.SetFileDropList(files);
+        return data;
+    }
 
+    private void TreeFolders_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject source && FindAncestor<ToggleButton>(source) is not null)
+        {
+            _treeDragArmed = false;
+            _treeDragCandidate = null;
+            return;
+        }
+        var item = FindAncestor<TreeViewItem>(e.OriginalSource as DependencyObject);
+        var node = item?.DataContext as FolderNode;
+        if (node is null || node.IsPlaceholder || node.RelativePath.Length == 0)
+        {
+            _treeDragArmed = false;
+            _treeDragCandidate = null;
+            return;
+        }
+        _treeDragCandidate = node;
+        _treeDragStart = e.GetPosition(TreeFolders);
+        _treeDragArmed = true;
+    }
+
+    private void TreeFolders_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_treeDragArmed || e.LeftButton != MouseButtonState.Pressed || _library is null) return;
+        var pos = e.GetPosition(TreeFolders);
+        if (Math.Abs(pos.X - _treeDragStart.X) < SystemParameters.MinimumHorizontalDragDistance &&
+            Math.Abs(pos.Y - _treeDragStart.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+
+        _treeDragArmed = false;
+        var node = _treeDragCandidate;
+        _treeDragCandidate = null;
+        if (node is null || node.RelativePath.Length == 0) return;
+
+        var data = CreateInternalDragData(_library, new[] { node.RelativePath });
         try
         {
-            DragDrop.DoDragDrop(ListItems, data, DragDropEffects.Move | DragDropEffects.Copy);
+            DragDrop.DoDragDrop(TreeFolders, data, DragDropEffects.Move | DragDropEffects.Copy);
         }
         finally
         {
@@ -4387,7 +4356,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task MoveInternalAsync(AssetLibrary lib, IReadOnlyList<string> paths, string destRel)
+    private async Task MoveInternalAsync(AssetLibrary lib, IReadOnlyList<string> paths, string destRel, string? navigateAfter = null)
     {
         var dest = LibraryPaths.NormalizeRelative(destRel);
         TxtStatus.Text = $"正在移动 {paths.Count} 项到“{DisplayFolder(dest)}”…";
@@ -4408,6 +4377,8 @@ public partial class MainWindow : Window
         if (result.Success)
         {
             PushUndo(new UndoRecord { Label = $"移动 {result.Steps.Count} 项", Moves = result.Steps.ToList() });
+            if (navigateAfter is not null)
+                _currentFolderRel = LibraryPaths.NormalizeRelative(navigateAfter);
         }
         else
         {

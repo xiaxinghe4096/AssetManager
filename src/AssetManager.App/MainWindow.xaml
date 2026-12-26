@@ -333,7 +333,7 @@
                         <TextBlock Text="{Binding Name}" TextAlignment="Center" TextWrapping="Wrap"
                                    TextTrimming="CharacterEllipsis" Height="36" Margin="0,6,0,0" FontSize="12"
                                    Foreground="{DynamicResource TextBrush}"/>
-                        <TextBlock Text="{Binding Subtitle}" TextAlignment="Center"
+                        <TextBlock Text="{Binding WaterfallMeta}" TextAlignment="Center"
                                    Foreground="{DynamicResource TextMutedBrush}"
                                    FontSize="11" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
@@ -422,7 +422,7 @@
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,8,0">
                         <TextBlock Text="{Binding Name}" Foreground="{DynamicResource TextBrush}"
                                    TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Text="{Binding Subtitle}" Foreground="{DynamicResource TextMutedBrush}"
+                        <TextBlock Text="{Binding WaterfallMeta}" Foreground="{DynamicResource TextMutedBrush}"
                                    FontSize="11" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
@@ -456,99 +456,6 @@
                                     Focusable="False" AutomationProperties.Name="列表复制路径" Click="TileCopyPath_Click"/>
                         </StackPanel>
                     </StackPanel>
-                </Grid>
-            </Border>
-        </DataTemplate>
-        <Style x:Key="WaterfallItemStyle" TargetType="ListBoxItem">
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="Margin" Value="0"/>
-            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-            <Setter Property="VerticalContentAlignment" Value="Stretch"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="Bd" Background="Transparent" CornerRadius="7" BorderThickness="2"
-                                BorderBrush="Transparent" SnapsToDevicePixels="True">
-                            <ContentPresenter/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <DataTemplate x:Key="WaterfallItemTemplate">
-            <Border Background="{DynamicResource SurfaceMutedBrush}" CornerRadius="6" ClipToBounds="True"
-                    ToolTip="{Binding Tooltip}"
-                    Loaded="ThumbTile_Loaded" Unloaded="ThumbTile_Unloaded"
-                    DataContextChanged="ThumbTile_DataContextChanged">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="48"/>
-                    </Grid.RowDefinitions>
-                    <Grid Grid.Row="0">
-                        <Path Data="{StaticResource FileGeometry}" Stroke="{DynamicResource IconBrush}"
-                              StrokeThickness="1.5" Fill="Transparent"
-                              Width="30" Height="36" Stretch="Uniform"
-                              HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <Path.Style>
-                                <Style TargetType="Path">
-                                    <Setter Property="Visibility" Value="Collapsed"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding HasThumbnail}" Value="False">
-                                            <Setter Property="Visibility" Value="Visible"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Path.Style>
-                        </Path>
-                        <Image Source="{Binding Thumbnail}" Stretch="UniformToFill"
-                               RenderOptions.BitmapScalingMode="HighQuality">
-                            <Image.Style>
-                                <Style TargetType="Image">
-                                    <Setter Property="Visibility" Value="Collapsed"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding HasThumbnail}" Value="True">
-                                            <Setter Property="Visibility" Value="Visible"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Image.Style>
-                        </Image>
-                        <Border Style="{StaticResource AiBadgeBorderStyle}" Margin="5"
-                                ToolTip="{Binding AiProcessedTooltip}"
-                                Visibility="{Binding IsAiProcessed, Converter={StaticResource BoolToVisibility}}">
-                            <TextBlock Text="AI" Foreground="White" FontWeight="Bold" FontSize="10"/>
-                        </Border>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" HorizontalAlignment="Left"
-                                    Margin="5,0,0,5">
-                            <Border Background="#CC10131A" CornerRadius="3" Padding="5,1" Margin="0,0,4,0"
-                                    Visibility="{Binding HasRating, Converter={StaticResource BoolToVisibility}}">
-                                <TextBlock Text="{Binding RatingBadge}" Foreground="#FFD166" FontSize="10"/>
-                            </Border>
-                            <Border Background="#CC10131A" CornerRadius="3" Padding="5,1"
-                                    Visibility="{Binding HasTags, Converter={StaticResource BoolToVisibility}}">
-                                <TextBlock Text="{Binding TagBadge}" Foreground="#DCE6F5" FontSize="10"
-                                           MaxWidth="96" TextTrimming="CharacterEllipsis"/>
-                            </Border>
-                        </StackPanel>
-                    </Grid>
-                    <Border Grid.Row="1" Background="{DynamicResource SurfaceBrush}" Padding="8,5"
-                            BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="0,1,0,0">
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Name}" Foreground="{DynamicResource TextBrush}"
-                                       FontSize="12" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock Text="{Binding WaterfallMeta}" Foreground="{DynamicResource TextMutedBrush}"
-                                       FontSize="10.5" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
-                        </StackPanel>
-                    </Border>
                 </Grid>
             </Border>
         </DataTemplate>
@@ -824,6 +731,8 @@
                               AllowDrop="True"
                               SelectedItemChanged="TreeFolders_SelectedItemChanged"
                               PreviewMouseRightButtonDown="TreeFolders_PreviewMouseRightButtonDown"
+                              PreviewMouseLeftButtonDown="TreeFolders_PreviewMouseLeftButtonDown"
+                              MouseMove="TreeFolders_MouseMove"
                               DragOver="TreeFolders_DragOver" Drop="TreeFolders_Drop" DragLeave="TreeFolders_DragLeave">
                         <TreeView.ContextMenu>
                             <ContextMenu>
@@ -831,6 +740,7 @@
                                 <MenuItem Header="在库根目录新建文件夹…" Click="TreeNewRootFolder_Click"/>
                                 <Separator/>
                                 <MenuItem Header="重命名文件夹…" Click="TreeRenameFolder_Click"/>
+                                <MenuItem Header="移动到…" Click="TreeMoveFolder_Click"/>
                                 <MenuItem Header="删除文件夹（移到最近删除）" Click="TreeDeleteFolder_Click"/>
                                 <Separator/>
                                 <MenuItem Header="复制路径" Click="TreeCopyPath_Click"/>
@@ -886,11 +796,6 @@
                         </DockPanel>
                     </Border>
                     <Grid Grid.Row="2">
-                        <Grid.RowDefinitions>
-                            <RowDefinition x:Name="DirectItemsRow" Height="*" MinHeight="120"/>
-                            <RowDefinition x:Name="WaterfallSplitterRow" Height="Auto"/>
-                            <RowDefinition x:Name="WaterfallRow" Height="0"/>
-                        </Grid.RowDefinitions>
                         <ListView Grid.Row="0" x:Name="ListItems" BorderThickness="0" Background="Transparent"
                                   Foreground="{DynamicResource TextBrush}" SelectionMode="Extended"
                                   ItemContainerStyle="{StaticResource AssetItemStyle}"
@@ -951,49 +856,7 @@
                                     BorderThickness="1" CornerRadius="2"/>
                         </Canvas>
 
-                        <GridSplitter Grid.Row="1" x:Name="WaterfallSplitter" Height="5" Visibility="Collapsed"
-                                      HorizontalAlignment="Stretch" VerticalAlignment="Center"
-                                      Background="{DynamicResource SubtleBorderBrush}"
-                                      ResizeDirection="Rows" ResizeBehavior="PreviousAndNext"
-                                      ShowsPreview="False"/>
-
-                        <Grid Grid.Row="2" x:Name="SubfolderWaterfallPanel" Visibility="Collapsed">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
-                            </Grid.RowDefinitions>
-                            <Border Grid.Row="0" Padding="12,6" Background="{DynamicResource SurfaceMutedBrush}"
-                                    BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="0,1,0,1">
-                                <DockPanel LastChildFill="True">
-                                    <TextBlock DockPanel.Dock="Left" Text="子文件夹内容" FontWeight="SemiBold"
-                                               Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                                    <TextBlock x:Name="TxtWaterfallInfo" DockPanel.Dock="Right"
-                                               Foreground="{DynamicResource TextMutedBrush}" FontSize="12"
-                                               VerticalAlignment="Center" HorizontalAlignment="Right"/>
-                                </DockPanel>
-                            </Border>
-                            <ListBox Grid.Row="1" x:Name="SubfolderWaterfallList"
-                                     Background="Transparent" BorderThickness="0" Padding="8"
-                                     ItemContainerStyle="{StaticResource WaterfallItemStyle}"
-                                     ItemTemplate="{StaticResource WaterfallItemTemplate}"
-                                     ScrollViewer.CanContentScroll="True"
-                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                     ScrollViewer.VerticalScrollBarVisibility="Auto"
-                                     VirtualizingPanel.IsVirtualizing="True"
-                                     VirtualizingPanel.VirtualizationMode="Recycling"
-                                     SelectionMode="Single"
-                                     SelectionChanged="WaterfallList_SelectionChanged"
-                                     PreviewMouseLeftButtonDown="WaterfallList_PreviewMouseLeftButtonDown"
-                                     MouseDoubleClick="WaterfallList_MouseDoubleClick">
-                                <ListBox.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <local:VirtualizingMasonryPanel ColumnWidth="170" Spacing="10" CaptionHeight="52"/>
-                                    </ItemsPanelTemplate>
-                                </ListBox.ItemsPanel>
-                            </ListBox>
-                        </Grid>
-
-                        <StackPanel x:Name="EmptyStatePanel" Grid.Row="0" Grid.RowSpan="3" Visibility="Collapsed"
+                        <StackPanel x:Name="EmptyStatePanel" Grid.Row="0" Visibility="Collapsed"
                                     HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
                             <Path Data="{StaticResource FolderGeometry}" Fill="{DynamicResource IconBrush}" Opacity="0.55"
                                   Width="72" Height="60" Stretch="Uniform" HorizontalAlignment="Center"/>
@@ -1004,7 +867,7 @@
                                        Foreground="{DynamicResource TextMutedBrush}" FontSize="12" Margin="0,6,0,0"
                                        HorizontalAlignment="Center" TextAlignment="Center"/>
                         </StackPanel>
-                        <Border x:Name="DropOverlay" Grid.Row="0" Grid.RowSpan="3" Visibility="Collapsed" IsHitTestVisible="False"
+                        <Border x:Name="DropOverlay" Grid.Row="0" Visibility="Collapsed" IsHitTestVisible="False"
                                 Background="{DynamicResource SelectionBrush}" Opacity="0.94"
                                 BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1.5"
                                 CornerRadius="8" Padding="18,10" Margin="24"

@@ -1054,17 +1054,38 @@ public partial class ViewerWindow : Window
 
     private void SeekSlider_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        _seeking = true;
+        if (UiHelpers.IsSliderThumbSource(e.OriginalSource))
+        {
+            _seeking = true;
+            return;
+        }
+        // 直接点击轨道：按点击位置立即定位，避免默认小步长导致定位不准
+        UiHelpers.SetSliderValueFromPoint(SeekSlider, e);
+        _seeking = false;
+        SeekVideoToSlider();
+        e.Handled = true;
     }
 
     private void SeekSlider_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
+        if (!_seeking) return;
         _seeking = false;
+        SeekVideoToSlider();
+    }
+
+    private void SeekVideoToSlider()
+    {
         if (!_hasVideoSource) return;
         try
         {
             Player.Position = TimeSpan.FromSeconds(SeekSlider.Value);
             UpdateTimeText();
+            if (!_isPlaying)
+            {
+                // 暂停 / 播放结束后定位：短暂播放再暂停，刷新画面与播放器位置
+                Player.Play();
+                Player.Pause();
+            }
         }
         catch
         {

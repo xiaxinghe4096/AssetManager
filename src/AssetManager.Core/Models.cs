@@ -207,8 +207,15 @@ public sealed record OperationResult
     public IReadOnlyList<string> Errors { get; init; } = Array.Empty<string>();
 }
 
-/// <summary>某个文件夹下所有子文件夹中的文件（瀑布流视图用）。</summary>
+/// <summary>某个文件夹下所有子文件夹中的文件。</summary>
 public sealed record SubfolderContents
+{
+    public IReadOnlyList<AssetItem> Items { get; init; } = Array.Empty<AssetItem>();
+    public bool HasMore { get; init; }
+}
+
+/// <summary>文件夹统一视图内容：直接子项（子文件夹与文件）+ 所有子文件夹中的文件。</summary>
+public sealed record FolderContents
 {
     public IReadOnlyList<AssetItem> Items { get; init; } = Array.Empty<AssetItem>();
     public bool HasMore { get; init; }

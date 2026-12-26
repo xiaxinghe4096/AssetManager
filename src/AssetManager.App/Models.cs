@@ -4,7 +4,11 @@ using System.Globalization;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
+using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using AssetManager.Core;
 
@@ -121,6 +125,7 @@ public sealed class AssetItemViewModel : INotifyPropertyChanged
         ? $"已被 AI 智能处理（{time.ToLocalTime():yyyy-MM-dd HH:mm}）"
         : "已被 AI 智能处理";
     public string Tooltip => RelativePath
+                             + (LocationHint.Length > 0 ? "\n所属子文件夹：" + LocationHint : "")
                              + (TagsText.Length > 0 ? "\n" + TagsText.Trim() : "")
                              + (IsAiProcessed ? "\n" + AiProcessedTooltip : "");
     public int Rating => Item.Rating;
@@ -159,7 +164,7 @@ public sealed class AssetItemViewModel : INotifyPropertyChanged
         }
     }
 
-    /// <summary>瀑布流条目所属子文件夹提示（如“角色设定/云瓷”）。</summary>
+    /// <summary>条目所属子文件夹提示（如“角色设定/云瓷”），仅递归展示时非空。</summary>
     public string LocationHint
     {
         get => _locationHint;
@@ -170,6 +175,7 @@ public sealed class AssetItemViewModel : INotifyPropertyChanged
             OnPropertyChanged();
             OnPropertyChanged(nameof(HasLocationHint));
             OnPropertyChanged(nameof(WaterfallMeta));
+            OnPropertyChanged(nameof(Tooltip));
         }
     }
 
@@ -577,6 +583,27 @@ public static class UiHelpers
         if (!long.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number)) return false;
         bytes = number * multiplier;
         return true;
+    }
+
+    /// <summary>判断事件源是否落在 Slider 的滑块上（拖动滑块时不要按点击位置跳转）。</summary>
+    public static bool IsSliderThumbSource(object? source)
+    {
+        for (var current = source as DependencyObject; current is not null; current = VisualTreeHelper.GetParent(current))
+        {
+            if (current is Thumb) return true;
+        }
+        return false;
+    }
+
+    /// <summary>按鼠标在进度条轨道上的位置计算对应值，用于点击进度条直接定位。</summary>
+    public static void SetSliderValueFromPoint(Slider slider, MouseButtonEventArgs e)
+    {
+        if (slider.ActualWidth <= 0) return;
+        var x = e.GetPosition(slider).X;
+        const double padding = 6 + 7; // 模板轨道左右边距 6 + 滑块半径 7
+        var span = Math.Max(1, slider.ActualWidth - padding * 2);
+        var ratio = Math.Clamp((x - padding) / span, 0, 1);
+        slider.Value = slider.Minimum + (slider.Maximum - slider.Minimum) * ratio;
     }
 
     public static bool TryParseFilterDate(string? text, bool endOfDay, out DateTime? utc)

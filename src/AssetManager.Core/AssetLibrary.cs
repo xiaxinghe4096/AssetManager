@@ -118,7 +118,7 @@ public sealed class AssetLibrary : IDisposable
     }
 
     /// <summary>
-    /// 递归收集某文件夹下所有子文件夹中的文件（不包含当前目录的直接文件），用于子文件夹内容瀑布流。
+    /// 递归收集某文件夹下所有子文件夹中的文件（不包含当前目录的直接文件），用于文件夹统一视图。
     /// </summary>
     public SubfolderContents ListSubfolderContents(string relativeFolder, int limit = 400)
     {
@@ -197,6 +197,22 @@ public sealed class AssetLibrary : IDisposable
             _subfolderCache[cacheKey] = result;
         }
         return result;
+    }
+
+    /// <summary>
+    /// 文件夹统一视图：直接子项（子文件夹与文件）加上所有子文件夹内的文件，供单窗口一次展示。
+    /// </summary>
+    public FolderContents ListFolderContents(string relativeFolder, int subfolderLimit = 5000)
+    {
+        var direct = ListDirectory(relativeFolder);
+        var sub = ListSubfolderContents(relativeFolder, subfolderLimit);
+        if (sub.Items.Count == 0)
+            return new FolderContents { Items = direct, HasMore = false };
+
+        var combined = new List<AssetItem>(direct.Count + sub.Items.Count);
+        combined.AddRange(direct);
+        combined.AddRange(sub.Items);
+        return new FolderContents { Items = combined, HasMore = sub.HasMore };
     }
 
     /// <summary>读取单个条目的实时信息（磁盘优先，元数据来自索引）。</summary>

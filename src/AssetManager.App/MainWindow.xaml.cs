@@ -142,6 +142,7 @@ public partial class MainWindow : Window
     {
         _config = ConfigStore.Load();
         _config.Llm ??= new LlmSettings();
+        ApplyLeftPanelState();
         ApplyThumbnailSizeSetting();
         ApplySortFromConfig();
         ApplyViewModeFromConfig();
@@ -1019,11 +1020,19 @@ public partial class MainWindow : Window
     private void LoadSmartFolders()
     {
         _smartFolders.Clear();
-        if (_library is null) return;
+        if (_library is null)
+        {
+            RefreshSmartFolderSectionVisibility();
+            return;
+        }
         try
         {
             var json = _library.Store.GetSetting(SmartFoldersSettingKey);
-            if (string.IsNullOrWhiteSpace(json)) return;
+            if (string.IsNullOrWhiteSpace(json))
+            {
+                RefreshSmartFolderSectionVisibility();
+                return;
+            }
             var list = JsonSerializer.Deserialize<List<SmartFolder>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
             if (list is not null)
             {
@@ -1035,6 +1044,7 @@ public partial class MainWindow : Window
         {
             // 智能文件夹配置损坏时忽略
         }
+        RefreshSmartFolderSectionVisibility();
     }
 
     private void SaveSmartFolders()
@@ -1114,6 +1124,7 @@ public partial class MainWindow : Window
         _smartFolders.Remove(folder);
         SetSmartFolderSelectionSilently(-1);
         SaveSmartFolders();
+        RefreshSmartFolderSectionVisibility();
         TxtHint.Text = $"已删除智能文件夹：{folder.Name}";
     }
 
@@ -1158,6 +1169,10 @@ public partial class MainWindow : Window
         if (existing is not null) _smartFolders.Remove(existing);
         _smartFolders.Add(folder);
         SaveSmartFolders();
+        // 保存后展开智能文件夹区，方便立即看到新条目
+        _config.LeftSmartFoldersCollapsed = false;
+        SaveConfigQuietly();
+        ApplyLeftPanelState();
         TxtHint.Text = $"已保存智能文件夹：{folder.Name}";
         TxtStatus.Text = TxtHint.Text;
     }
@@ -1501,12 +1516,54 @@ public partial class MainWindow : Window
         ApplyTagFilterSearch();
     }
 
+    // ---------- 左侧栏折叠区（快速视图 / 智能文件夹 / 标签筛选） ----------
+
+    private void ApplyLeftPanelState()
+    {
+        SetLeftSectionExpanded(BtnToggleQuickViews, ListBuiltinViews, TxtQuickViewsHeader, "快速视图", !_config.LeftQuickViewsCollapsed);
+        SetLeftSectionExpanded(BtnToggleSmartFolders, ListSmartFolders, TxtSmartFoldersHeader, "智能文件夹", !_config.LeftSmartFoldersCollapsed);
+        SetLeftSectionExpanded(BtnToggleTagPanel, TagFilterBody, TxtTagPanelHeader, "标签筛选", !_config.LeftTagFilterCollapsed);
+        RefreshSmartFolderSectionVisibility();
+    }
+
+    private static void SetLeftSectionExpanded(ToggleButton? toggle, UIElement? body, TextBlock? header, string title, bool expanded)
+    {
+        if (toggle is null || body is null || header is null) return;
+        toggle.IsChecked = expanded;
+        body.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
+        header.Text = title + (expanded ? " ▾" : " ▸");
+    }
+
+    private void RefreshSmartFolderSectionVisibility()
+    {
+        if (SmartFolderSection is null) return;
+        SmartFolderSection.Visibility = _smartFolders.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void SaveConfigQuietly()
+    {
+        try { ConfigStore.Save(_config); } catch { }
+    }
+
+    private void BtnToggleQuickViews_Click(object sender, RoutedEventArgs e)
+    {
+        _config.LeftQuickViewsCollapsed = BtnToggleQuickViews.IsChecked != true;
+        SetLeftSectionExpanded(BtnToggleQuickViews, ListBuiltinViews, TxtQuickViewsHeader, "快速视图", !_config.LeftQuickViewsCollapsed);
+        SaveConfigQuietly();
+    }
+
+    private void BtnToggleSmartFolders_Click(object sender, RoutedEventArgs e)
+    {
+        _config.LeftSmartFoldersCollapsed = BtnToggleSmartFolders.IsChecked != true;
+        SetLeftSectionExpanded(BtnToggleSmartFolders, ListSmartFolders, TxtSmartFoldersHeader, "智能文件夹", !_config.LeftSmartFoldersCollapsed);
+        SaveConfigQuietly();
+    }
+
     private void BtnToggleTagPanel_Click(object sender, RoutedEventArgs e)
     {
-        if (TagFilterBody is null || TxtTagPanelHeader is null) return;
-        var expand = BtnToggleTagPanel.IsChecked == true;
-        TagFilterBody.Visibility = expand ? Visibility.Visible : Visibility.Collapsed;
-        TxtTagPanelHeader.Text = expand ? "标签筛选 ▾" : "标签筛选 ▸";
+        _config.LeftTagFilterCollapsed = BtnToggleTagPanel.IsChecked != true;
+        SetLeftSectionExpanded(BtnToggleTagPanel, TagFilterBody, TxtTagPanelHeader, "标签筛选", !_config.LeftTagFilterCollapsed);
+        SaveConfigQuietly();
     }
 
     private void BtnClearTagFilter_Click(object sender, RoutedEventArgs e)

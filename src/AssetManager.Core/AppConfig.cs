@@ -42,6 +42,13 @@ public sealed class AppConfig
     public int BrowserCapturePort { get; set; } = 52719;
     /// <summary>浏览器采集图片默认保存到库内哪个相对文件夹。</summary>
     public string BrowserCaptureFolder { get; set; } = "浏览器采集";
+
+    /// <summary>左侧栏“快速视图”是否折叠（默认折叠，把空间留给文件夹目录树）。</summary>
+    public bool LeftQuickViewsCollapsed { get; set; } = true;
+    /// <summary>左侧栏“智能文件夹”是否折叠。</summary>
+    public bool LeftSmartFoldersCollapsed { get; set; } = true;
+    /// <summary>左侧栏“标签筛选”是否折叠。</summary>
+    public bool LeftTagFilterCollapsed { get; set; } = true;
 }
 
 /// <summary>全局配置（默认打开的库根目录），供桌面端 / CLI / MCP 共享。</summary>

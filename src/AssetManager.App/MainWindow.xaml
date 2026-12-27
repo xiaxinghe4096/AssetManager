@@ -600,36 +600,56 @@
                     BorderThickness="1" CornerRadius="6" Padding="6">
                 <Grid>
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" MaxHeight="340"/>
                         <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="*" MinHeight="160"/>
                     </Grid.RowDefinitions>
-                    <TextBlock Grid.Row="0" Text="快速视图" FontSize="12" FontWeight="SemiBold" Margin="4,2,0,4"
-                               Foreground="{DynamicResource TextSecondaryBrush}"/>
-                    <ListBox Grid.Row="1" x:Name="ListBuiltinViews" BorderThickness="0" Background="Transparent"
-                             Foreground="{DynamicResource TextBrush}"
-                             ItemContainerStyle="{StaticResource SmartFolderItemStyle}"
-                             SelectionChanged="ListBuiltinViews_SelectionChanged"
-                             AutomationProperties.Name="快速视图">
-                        <ListBoxItem Content="最近 7 天修改"/>
-                        <ListBoxItem Content="本周导入"/>
-                        <ListBoxItem Content="高评分（4★ 及以上）"/>
-                        <ListBoxItem Content="未标注"/>
-                        <ListBoxItem Content="大文件（50MB 以上）"/>
-                    </ListBox>
-                    <TextBlock Grid.Row="2" Text="智能文件夹" FontSize="12" FontWeight="SemiBold" Margin="4,8,0,4"
-                               Foreground="{DynamicResource TextSecondaryBrush}"/>
-                    <ListBox Grid.Row="3" x:Name="ListSmartFolders" BorderThickness="0" Background="Transparent"
-                             Foreground="{DynamicResource TextBrush}" MaxHeight="92"
-                             ItemContainerStyle="{StaticResource SmartFolderItemStyle}"
-                             SelectionChanged="ListSmartFolders_SelectionChanged"
-                             PreviewMouseRightButtonDown="ListSmartFolders_PreviewMouseRightButtonDown"
-                             AutomationProperties.Name="智能文件夹">
+                    <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <ToggleButton x:Name="BtnToggleQuickViews" IsChecked="False" Click="BtnToggleQuickViews_Click"
+                                          Cursor="Hand" Background="Transparent" BorderThickness="0" HorizontalAlignment="Left"
+                                          ToolTip="展开 / 收起快速视图">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="Transparent" Padding="4,2">
+                                            <ContentPresenter/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                                <TextBlock x:Name="TxtQuickViewsHeader" Text="快速视图 ▸" FontSize="12" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            </ToggleButton>
+                            <ListBox x:Name="ListBuiltinViews" Visibility="Collapsed" BorderThickness="0" Background="Transparent"
+                                     Foreground="{DynamicResource TextBrush}"
+                                     ItemContainerStyle="{StaticResource SmartFolderItemStyle}"
+                                     SelectionChanged="ListBuiltinViews_SelectionChanged"
+                                     AutomationProperties.Name="快速视图">
+                                <ListBoxItem Content="最近 7 天修改"/>
+                                <ListBoxItem Content="本周导入"/>
+                                <ListBoxItem Content="高评分（4★ 及以上）"/>
+                                <ListBoxItem Content="未标注"/>
+                                <ListBoxItem Content="大文件（50MB 以上）"/>
+                            </ListBox>
+                            <StackPanel x:Name="SmartFolderSection" Visibility="Collapsed">
+                                <ToggleButton x:Name="BtnToggleSmartFolders" IsChecked="False" Click="BtnToggleSmartFolders_Click"
+                                              Cursor="Hand" Background="Transparent" BorderThickness="0" HorizontalAlignment="Left"
+                                              ToolTip="展开 / 收起智能文件夹">
+                                    <ToggleButton.Template>
+                                        <ControlTemplate TargetType="ToggleButton">
+                                            <Border Background="Transparent" Padding="4,2">
+                                                <ContentPresenter/>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </ToggleButton.Template>
+                                    <TextBlock x:Name="TxtSmartFoldersHeader" Text="智能文件夹 ▸" FontSize="12" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                </ToggleButton>
+                                <ListBox x:Name="ListSmartFolders" Visibility="Collapsed" BorderThickness="0" Background="Transparent"
+                                         Foreground="{DynamicResource TextBrush}" MaxHeight="92"
+                                         ItemContainerStyle="{StaticResource SmartFolderItemStyle}"
+                                         SelectionChanged="ListSmartFolders_SelectionChanged"
+                                         PreviewMouseRightButtonDown="ListSmartFolders_PreviewMouseRightButtonDown"
+                                         AutomationProperties.Name="智能文件夹">
                         <ListBox.ContextMenu>
                             <ContextMenu>
                                 <MenuItem Header="应用此智能文件夹" Click="SmartFolderApply_Click"/>
@@ -645,27 +665,28 @@
                                 </StackPanel>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
-                    </ListBox>
-                    <!-- 标签筛选器 -->
-                    <DockPanel Grid.Row="4" Margin="0,8,2,2" LastChildFill="True">
-                        <Button x:Name="BtnClearTagFilter" DockPanel.Dock="Right" Style="{StaticResource CrumbButton}"
-                                Content="清除" FontSize="11" Padding="4,1" Visibility="Collapsed"
-                                Click="BtnClearTagFilter_Click" ToolTip="清除已选标签筛选"/>
-                        <ToggleButton x:Name="BtnToggleTagPanel" IsChecked="True" Click="BtnToggleTagPanel_Click"
-                                      Cursor="Hand" Background="Transparent" BorderThickness="0" HorizontalAlignment="Left"
-                                      ToolTip="展开 / 收起标签筛选器">
-                            <ToggleButton.Template>
-                                <ControlTemplate TargetType="ToggleButton">
-                                    <Border Background="Transparent" Padding="4,1">
-                                        <ContentPresenter/>
-                                    </Border>
-                                </ControlTemplate>
-                            </ToggleButton.Template>
-                            <TextBlock x:Name="TxtTagPanelHeader" Text="标签筛选 ▾" FontSize="12" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
-                        </ToggleButton>
-                    </DockPanel>
-                    <StackPanel Grid.Row="5" x:Name="TagFilterBody">
+                            </ListBox>
+                            </StackPanel>
+                            <!-- 标签筛选器 -->
+                            <DockPanel Margin="0,2,2,2" LastChildFill="True">
+                                <Button x:Name="BtnClearTagFilter" DockPanel.Dock="Right" Style="{StaticResource CrumbButton}"
+                                        Content="清除" FontSize="11" Padding="4,1" Visibility="Collapsed"
+                                        Click="BtnClearTagFilter_Click" ToolTip="清除已选标签筛选"/>
+                                <ToggleButton x:Name="BtnToggleTagPanel" IsChecked="False" Click="BtnToggleTagPanel_Click"
+                                              Cursor="Hand" Background="Transparent" BorderThickness="0" HorizontalAlignment="Left"
+                                              ToolTip="展开 / 收起标签筛选器">
+                                    <ToggleButton.Template>
+                                        <ControlTemplate TargetType="ToggleButton">
+                                            <Border Background="Transparent" Padding="4,2">
+                                                <ContentPresenter/>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </ToggleButton.Template>
+                                    <TextBlock x:Name="TxtTagPanelHeader" Text="标签筛选 ▸" FontSize="12" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                </ToggleButton>
+                            </DockPanel>
+                            <StackPanel x:Name="TagFilterBody" Visibility="Collapsed">
                         <Grid Margin="2,2,2,4">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
@@ -719,14 +740,16 @@
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
-                        <TextBlock x:Name="TxtTagFilterHint" Text="还没有标签，可在详情面板为素材添加标签"
-                                   Foreground="{DynamicResource TextMutedBrush}" FontSize="11" TextWrapping="Wrap"
-                                   Margin="4,2,4,2" Visibility="Collapsed"/>
-                    </StackPanel>
+                                <TextBlock x:Name="TxtTagFilterHint" Text="还没有标签，可在详情面板为素材添加标签"
+                                           Foreground="{DynamicResource TextMutedBrush}" FontSize="11" TextWrapping="Wrap"
+                                           Margin="4,2,4,2" Visibility="Collapsed"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
 
-                    <TextBlock Grid.Row="6" Text="文件夹" FontSize="12" FontWeight="SemiBold" Margin="4,8,0,4"
+                    <TextBlock Grid.Row="1" Text="文件夹" FontSize="12" FontWeight="SemiBold" Margin="4,6,0,4"
                                Foreground="{DynamicResource TextSecondaryBrush}"/>
-                    <TreeView Grid.Row="7" x:Name="TreeFolders" BorderThickness="0" Background="Transparent"
+                    <TreeView Grid.Row="2" x:Name="TreeFolders" BorderThickness="0" Background="Transparent"
                               Foreground="{DynamicResource TextBrush}"
                               AllowDrop="True"
                               SelectedItemChanged="TreeFolders_SelectedItemChanged"

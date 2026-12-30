@@ -219,7 +219,7 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="{Binding NumberText}"
-                                               Foreground="#5D6675" FontFamily="Consolas" FontSize="12"
+                                               Foreground="{DynamicResource ViewerMutedBrush}" FontFamily="Consolas" FontSize="12"
                                                TextAlignment="Right" Margin="0,0,10,0"/>
                                     <TextBlock Grid.Column="1" Text="{Binding Text}"
                                                Foreground="{DynamicResource ViewerTextBrush}"
@@ -240,12 +240,12 @@
                                    FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap"/>
                         <TextBlock x:Name="TxtFontMeta" Foreground="{DynamicResource ViewerMutedBrush}"
                                    FontSize="12.5" Margin="0,6,0,16" TextWrapping="Wrap"/>
-                        <TextBox x:Name="TxtFontSample" Background="#1A1D22" Foreground="{DynamicResource ViewerTextBrush}"
+                        <TextBox x:Name="TxtFontSample" Background="{DynamicResource ViewerBarBrush}" Foreground="{DynamicResource ViewerTextBrush}"
                                  BorderBrush="{DynamicResource ViewerBorderBrush}" BorderThickness="1"
                                  Padding="10,6" FontSize="14" TextChanged="TxtFontSample_TextChanged"
                                  AutomationProperties.Name="字体预览文字"
                                  ToolTip="修改文字可实时预览当前字体"/>
-                        <Border Background="#1A1D22" BorderBrush="{DynamicResource ViewerBorderBrush}"
+                        <Border Background="{DynamicResource ViewerBarBrush}" BorderBrush="{DynamicResource ViewerBorderBrush}"
                                 BorderThickness="1" CornerRadius="8" Padding="24,18" Margin="0,16,0,0">
                             <StackPanel>
                                 <TextBlock x:Name="FontSample72" FontSize="72" Foreground="{DynamicResource ViewerTextBrush}"
@@ -267,7 +267,7 @@
             </Border>
 
             <!-- PDF 内置阅读器 -->
-            <Border x:Name="PdfHost" Visibility="Collapsed" Background="#121418">
+            <Border x:Name="PdfHost" Visibility="Collapsed" Background="{DynamicResource ViewerBackgroundBrush}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -292,7 +292,7 @@
                                        VerticalAlignment="Center"/>
                         </WrapPanel>
                     </Border>
-                    <ListBox Grid.Row="1" x:Name="PdfPagesList" Background="#0E1014" BorderThickness="0"
+                    <ListBox Grid.Row="1" x:Name="PdfPagesList" Background="{DynamicResource ViewerBackgroundBrush}" BorderThickness="0"
                              Foreground="{DynamicResource ViewerTextBrush}" Focusable="False"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              ScrollViewer.VerticalScrollBarVisibility="Auto"
@@ -317,12 +317,12 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <Border Width="{Binding DisplayWidth}" Height="{Binding DisplayHeight}"
-                                        Background="#F7F7F7" BorderBrush="#3A4150" BorderThickness="1"
+                                        Background="#F7F7F7" BorderBrush="{DynamicResource ViewerBorderBrush}" BorderThickness="1"
                                         Margin="0,8" ToolTip="{Binding Label}"
                                         Loaded="PdfPage_Loaded" Unloaded="PdfPage_Unloaded"
                                         DataContextChanged="PdfPage_DataContextChanged">
                                     <Grid>
-                                        <TextBlock Text="正在渲染…" Foreground="#8B95A5" FontSize="13"
+                                        <TextBlock Text="正在渲染…" Foreground="{DynamicResource ViewerMutedBrush}" FontSize="13"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
@@ -361,23 +361,24 @@
                 </StackPanel>
             </Border>
 
-            <Border x:Name="InfoOverlay" Visibility="Collapsed" Background="#D9101318" CornerRadius="6"
+            <Border x:Name="InfoOverlay" Visibility="Collapsed" Background="{DynamicResource ViewerBarBrush}" CornerRadius="6"
                     BorderBrush="{DynamicResource ViewerBorderBrush}" BorderThickness="1"
                     Padding="12,10" Margin="14" HorizontalAlignment="Right" VerticalAlignment="Top"
                     MaxWidth="420" MaxHeight="460">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <TextBlock x:Name="TxtInfoOverlay" Foreground="#E8ECF2" FontSize="12" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="TxtInfoOverlay" Foreground="{DynamicResource ViewerTextBrush}" FontSize="12" TextWrapping="Wrap"/>
                 </ScrollViewer>
             </Border>
 
-            <Border x:Name="ErrorPanel" Visibility="Collapsed" Background="#D9000000" CornerRadius="6"
+            <Border x:Name="ErrorPanel" Visibility="Collapsed" Background="{DynamicResource ViewerBarBrush}" CornerRadius="6"
+                    BorderBrush="{DynamicResource ViewerBorderBrush}" BorderThickness="1"
                     Padding="18,12" HorizontalAlignment="Center" VerticalAlignment="Center">
-                <TextBlock x:Name="TxtViewerError" Foreground="#F2F4F7" TextWrapping="Wrap"
+                <TextBlock x:Name="TxtViewerError" Foreground="{DynamicResource ViewerTextBrush}" TextWrapping="Wrap"
                            MaxWidth="520" TextAlignment="Center"/>
             </Border>
 
             <TextBlock x:Name="TxtViewerHint" Foreground="{DynamicResource ViewerMutedBrush}"
-                       Background="#99000000" Padding="10,4" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                       Background="{DynamicResource ViewerBarBrush}" Padding="10,4" HorizontalAlignment="Center" VerticalAlignment="Bottom"
                        Margin="0,0,0,16" FontSize="12" Visibility="Collapsed"/>
         </Grid>
 
@@ -487,7 +488,7 @@
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <StackPanel Width="78">
-                            <Border Height="56" Background="#22000000" CornerRadius="3" ClipToBounds="True">
+                            <Border Height="56" Background="{DynamicResource SurfaceMutedBrush}" CornerRadius="3" ClipToBounds="True">
                                 <Grid>
                                     <Image Source="{Binding Thumb}" Stretch="UniformToFill"
                                            RenderOptions.BitmapScalingMode="LowQuality"/>

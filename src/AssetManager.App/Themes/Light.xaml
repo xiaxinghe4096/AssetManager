@@ -16,11 +16,11 @@
     <SolidColorBrush x:Key="SelectionBrush" Color="#E3EEFF"/>
     <SolidColorBrush x:Key="SelectionBorderBrush" Color="#7AA7E8"/>
     <SolidColorBrush x:Key="AccentBrush" Color="#2563EB"/>
-    <SolidColorBrush x:Key="ViewerBackgroundBrush" Color="#14161A"/>
-    <SolidColorBrush x:Key="ViewerBarBrush" Color="#1E2126"/>
-    <SolidColorBrush x:Key="ViewerTextBrush" Color="#F2F4F7"/>
-    <SolidColorBrush x:Key="ViewerMutedBrush" Color="#A6AEBB"/>
-    <SolidColorBrush x:Key="ViewerButtonBrush" Color="#2A2F38"/>
-    <SolidColorBrush x:Key="ViewerButtonHoverBrush" Color="#363C47"/>
-    <SolidColorBrush x:Key="ViewerBorderBrush" Color="#3C4350"/>
+    <SolidColorBrush x:Key="ViewerBackgroundBrush" Color="#F2F4F7"/>
+    <SolidColorBrush x:Key="ViewerBarBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ViewerTextBrush" Color="#1B1D21"/>
+    <SolidColorBrush x:Key="ViewerMutedBrush" Color="#6B7280"/>
+    <SolidColorBrush x:Key="ViewerButtonBrush" Color="#F4F6F9"/>
+    <SolidColorBrush x:Key="ViewerButtonHoverBrush" Color="#E8ECF2"/>
+    <SolidColorBrush x:Key="ViewerBorderBrush" Color="#D5D8DE"/>
 </ResourceDictionary>
